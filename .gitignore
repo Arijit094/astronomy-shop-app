@@ -1,0 +1,12 @@
+cat << 'EOF' >> .gitignore
+
+# Dependencies & build artifacts
+node_modules/
+.next/
+build/
+.gradle/
+__pycache__/
+*.pyc
+.venv/
+venv/
+EOF

@@ -1,0 +1,22 @@
+
+// Copyright The OpenTelemetry Authors
+// SPDX-License-Identifier: Apache-2.0
+
+import * as S from './Header.styled';
+
+const Header = () => {
+  return (
+    <S.Header>
+      <S.NavBar>
+        <S.Container>
+          <S.NavBarBrand href="/">
+            <S.BrandImg />
+          </S.NavBarBrand>
+        </S.Container>
+      </S.NavBar>
+    </S.Header>
+  );
+};
+
+export default Header;
+
