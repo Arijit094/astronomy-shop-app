@@ -1,0 +1,118 @@
+services:
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:latest
+    container_name: otel-collector
+    restart: unless-stopped
+    ports:
+      - "4317:4317"
+      - "4318:4318"
+    volumes:
+      - ./otel-collector-config.yaml:/etc/otelcol-contrib/config.yaml:ro
+    networks:
+      - astronomy-network
+
+  product-catalog:
+    image: product-catalog:local
+    container_name: product-catalog
+    restart: unless-stopped
+    ports:
+      - "3550:3550"
+    environment:
+      PRODUCT_CATALOG_PORT: "3550"
+    networks:
+      - astronomy-network
+
+  ad-service:
+    image: ad-service:local
+    container_name: ad-service
+    restart: unless-stopped
+    ports:
+      - "9555:9555"
+    environment:
+      AD_PORT: "9555"
+    networks:
+      - astronomy-network
+
+  recommendation:
+    image: recommendation:local
+    container_name: recommendation
+    restart: unless-stopped
+    ports:
+      - "9001:9001"
+    environment:
+      RECOMMENDATION_PORT: "9001"
+      PRODUCT_CATALOG_ADDR: "product-catalog:3550"
+      OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel-collector:4317"
+      OTEL_SERVICE_NAME: "recommendation"
+      PYTHONUNBUFFERED: "1"
+    depends_on:
+      - otel-collector
+      - product-catalog
+    networks:
+      - astronomy-network
+
+  image-provider:
+    image: image-provider:local
+    container_name: image-provider
+    restart: unless-stopped
+    ports:
+      - "8081:8081"
+    environment:
+      IMAGE_PROVIDER_PORT: "8081"
+      OTEL_COLLECTOR_HOST: "otel-collector"
+      OTEL_COLLECTOR_PORT_GRPC: "4317"
+      OTEL_SERVICE_NAME: "image-provider"
+    depends_on:
+      - otel-collector
+    networks:
+      - astronomy-network
+
+  astronomy-frontend:
+    image: astronomy-frontend:latest
+    container_name: astronomy-frontend
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      PORT: "8080"
+      PRODUCT_CATALOG_ADDR: "product-catalog:3550"
+      RECOMMENDATION_ADDR: "recommendation:9001"
+      AD_ADDR: "ad-service:9555"
+      ENV_PLATFORM: "local"
+      WEB_OTEL_SERVICE_NAME: "frontend-web"
+      PUBLIC_OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: "http://localhost:4318/v1/traces"
+      OTEL_COLLECTOR_HOST: "otel-collector"
+    depends_on:
+      - otel-collector
+      - product-catalog
+      - recommendation
+      - ad-service
+    networks:
+      - astronomy-network
+
+  frontend-proxy:
+    image: frontend-proxy:local
+    container_name: frontend-proxy
+    restart: unless-stopped
+    ports:
+      - "8082:8080"
+    environment:
+      ENVOY_PORT: "8080"
+      FRONTEND_HOST: "astronomy-frontend"
+      FRONTEND_PORT: "8080"
+      IMAGE_PROVIDER_HOST: "image-provider"
+      IMAGE_PROVIDER_PORT: "8081"
+      OTEL_COLLECTOR_HOST: "otel-collector"
+      OTEL_COLLECTOR_PORT_GRPC: "4317"
+      OTEL_COLLECTOR_PORT_HTTP: "4318"
+      OTEL_SERVICE_NAME: "frontend-proxy"
+    depends_on:
+      - otel-collector
+      - astronomy-frontend
+      - image-provider
+    networks:
+      - astronomy-network
+
+networks:
+  astronomy-network:
+    driver: bridge
