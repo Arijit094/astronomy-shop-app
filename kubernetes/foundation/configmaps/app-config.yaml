@@ -1,0 +1,72 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: image-provider-config
+  namespace: dev
+data:
+  IMAGE_PROVIDER_PORT: "8081"
+  OTEL_SERVICE_NAME: "image-provider"
+  OTEL_COLLECTOR_HOST: "otel-collector"
+  OTEL_COLLECTOR_PORT_GRPC: "4317"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: astronomy-frontend-config
+  namespace: dev
+data:
+  PORT: "8080"
+  PRODUCT_CATALOG_ADDR: "product-catalog:3550"
+  RECOMMENDATION_ADDR: "recommendation:9001"
+  AD_ADDR: "ad-service:9555"
+  ENV_PLATFORM: "local"
+  WEB_OTEL_SERVICE_NAME: "frontend-web"
+  PUBLIC_OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: "http://localhost:4318/v1/traces"
+  OTEL_COLLECTOR_HOST: "otel-collector"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: frontend-proxy-config
+  namespace: dev
+data:
+  ENVOY_PORT: "8080"
+  FRONTEND_HOST: "astronomy-frontend"
+  FRONTEND_PORT: "8080"
+  IMAGE_PROVIDER_HOST: "image-provider"
+  IMAGE_PROVIDER_PORT: "8081"
+  OTEL_SERVICE_NAME: "frontend-proxy"
+  OTEL_COLLECTOR_HOST: "otel-collector"
+  OTEL_COLLECTOR_PORT_GRPC: "4317"
+  OTEL_COLLECTOR_PORT_HTTP: "4318"
+
+
+
+
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: product-catalog-config
+  namespace: dev
+data:
+  PRODUCT_CATALOG_PORT: "3550"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ad-service-config
+  namespace: dev
+data:
+  AD_PORT: "9555"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: recommendation-config
+  namespace: dev
+data:
+  RECOMMENDATION_PORT: "9001"
+  PRODUCT_CATALOG_ADDR: "product-catalog:3550"
+  OTEL_SERVICE_NAME: "recommendation"
+  PYTHONUNBUFFERED: "1"
