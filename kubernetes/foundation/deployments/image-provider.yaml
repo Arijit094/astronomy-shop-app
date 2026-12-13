@@ -28,6 +28,16 @@ spec:
           envFrom:
             - configMapRef:
                 name: image-provider-config
+          readinessProbe:
+            tcpSocket:
+              port: 8081
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: 8081
+            initialDelaySeconds: 15
+            periodSeconds: 20
           resources:
             requests:
               cpu: "50m"
