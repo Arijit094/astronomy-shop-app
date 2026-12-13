@@ -1,0 +1,38 @@
+
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: astronomy-shop-ingress
+  namespace: dev
+  annotations:
+    # Internet-facing Application Load Balancer
+    alb.ingress.kubernetes.io/scheme: internet-facing
+
+    # Route traffic directly to Kubernetes Pod IPs
+    alb.ingress.kubernetes.io/target-type: ip
+
+    # ALB health check
+    alb.ingress.kubernetes.io/healthcheck-path: /
+
+    # Health check protocol
+    alb.ingress.kubernetes.io/healthcheck-protocol: HTTP
+
+    # Listener port
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP":80}]'
+
+    # ALB target group health check success codes
+    alb.ingress.kubernetes.io/success-codes: "200-399"
+
+spec:
+  ingressClassName: alb
+  rules:
+    - host: arijitmanna.shop
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: frontend-proxy
+                port:
+                  number: 8080
