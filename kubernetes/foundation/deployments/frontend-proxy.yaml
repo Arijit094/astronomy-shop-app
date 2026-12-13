@@ -19,7 +19,6 @@ spec:
     spec:
       serviceAccountName: astronomy-app-sa
       containers:
-
         - name: frontend-proxy
           image: arijit094/frontend-proxy:v1.0.0
           imagePullPolicy: IfNotPresent
@@ -29,6 +28,16 @@ spec:
           envFrom:
             - configMapRef:
                 name: frontend-proxy-config
+          readinessProbe:
+            tcpSocket:
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: 8080
+            initialDelaySeconds: 15
+            periodSeconds: 20
           resources:
             requests:
               cpu: "50m"
