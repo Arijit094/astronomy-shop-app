@@ -1,4 +1,3 @@
-
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -29,6 +28,19 @@ spec:
           envFrom:
             - configMapRef:
                 name: ad-service-config
+          startupProbe:
+            tcpSocket:
+              port: 9555
+            failureThreshold: 12
+            periodSeconds: 5
+          readinessProbe:
+            tcpSocket:
+              port: 9555
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: 9555
+            periodSeconds: 20
           resources:
             requests:
               cpu: "100m"
