@@ -29,18 +29,23 @@ spec:
             - configMapRef:
                 name: ad-service-config
           startupProbe:
-            tcpSocket:
+            grpc:
               port: 9555
             failureThreshold: 12
             periodSeconds: 5
+            timeoutSeconds: 2
           readinessProbe:
-            tcpSocket:
+            grpc:
               port: 9555
             periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
           livenessProbe:
-            tcpSocket:
+            grpc:
               port: 9555
             periodSeconds: 20
+            timeoutSeconds: 2
+            failureThreshold: 3
           resources:
             requests:
               cpu: "100m"
