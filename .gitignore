@@ -28,4 +28,6 @@ plan.out
 terraform.rc
 *.pem
 *.key
+tfplan
+*.tgz
 EOF
