@@ -1,0 +1,106 @@
+name: CI - Microservices
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'pb/**'
+      - '.github/workflows/ci-services.yml'
+      - '.github/workflows/reusable-build.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'pb/**'
+      - '.github/workflows/ci-services.yml'
+      - '.github/workflows/reusable-build.yml'
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      service:
+        description: 'Service to build (or "all")'
+        required: true
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - ad
+          - frontend
+          - frontend-proxy
+          - image-provider
+          - product-catalog
+          - recommendation
+
+permissions:
+  contents: read
+  security-events: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  detect-changes:
+    runs-on: ubuntu-latest
+    outputs:
+      changes: ${{ steps.resolve.outputs.services }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Detect modified microservices
+        if: github.event_name != 'workflow_dispatch' && !startsWith(github.ref, 'refs/tags/')
+        id: filter
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            ad:
+              - 'src/ad/**'
+              - 'pb/**'
+            frontend:
+              - 'src/frontend/**'
+              - 'pb/**'
+            frontend-proxy:
+              - 'src/frontend-proxy/**'
+            image-provider:
+              - 'src/image-provider/**'
+            product-catalog:
+              - 'src/product-catalog/**'
+            recommendation:
+              - 'src/recommendation/**'
+              - 'pb/**'
+
+      - name: Resolve service list
+        id: resolve
+        shell: bash
+        run: |
+          ALL_SERVICES='["ad","frontend","frontend-proxy","image-provider","product-catalog","recommendation"]'
+
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            if [ "${{ inputs.service }}" = "all" ]; then
+              echo "services=${ALL_SERVICES}" >> "$GITHUB_OUTPUT"
+            else
+              echo "services=[\"${{ inputs.service }}\"]" >> "$GITHUB_OUTPUT"
+            fi
+          elif [[ "${{ github.ref }}" == refs/tags/* ]]; then
+            echo "services=${ALL_SERVICES}" >> "$GITHUB_OUTPUT"
+          else
+            echo 'services=${{ steps.filter.outputs.changes }}' >> "$GITHUB_OUTPUT"
+          fi
+
+  build-scan-push:
+    needs: detect-changes
+    if: needs.detect-changes.outputs.changes != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        service: ${{ fromJSON(needs.detect-changes.outputs.changes) }}
+    uses: ./.github/workflows/reusable-build.yml
+    with:
+      service_name: ${{ matrix.service }}
+      push_image: ${{ github.event_name == 'push' || github.event_name == 'workflow_dispatch' }}
+    secrets:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
