@@ -49,6 +49,11 @@ output "argocd_namespace" {
   value       = module.argocd_bootstrap.argocd_namespace
 }
 
+output "karpenter_node_role_name" {
+  description = "IAM role name used by Karpenter EC2NodeClass"
+  value       = module.eks.karpenter_node_role_name
+}
+
 
 
 
